@@ -353,3 +353,61 @@ describe("DiscordDataService — visibleChannelIds (Discord-scoped calls)", () =
     expect(breakdown?.[0][0].$match.channelId).toEqual({ $exists: true });
   });
 });
+
+// ── searchMessages — content Discord withheld ────────────────
+
+describe("DiscordDataService.searchMessages — Withheld Content", () => {
+  // Since 2026-10-09 Lupos has no MessageContent intent; the archive
+  // stores what Discord sends him — blank — flagged contentWithheld.
+  const docs = [
+    {
+      id: "1560366489477976085",
+      content: "",
+      contentWithheld: true,
+      createdTimestamp: 2,
+    },
+    {
+      id: "1560366890654892123",
+      content: "<@1198099566088699904> draw this",
+      createdTimestamp: 1,
+    },
+  ];
+
+  function returning(documents: Record<string, unknown>[]) {
+    const toArray = vi.fn(async () => documents);
+    const project = vi.fn(() => ({ toArray }));
+    currentCollection.find = vi.fn(() => ({
+      sort: () => ({ limit: () => ({ project }) }),
+      project,
+    })) as never;
+    return project;
+  }
+
+  it("flags a withheld message in full results, and asks the archive for the flag", async () => {
+    const project = returning(docs);
+    const result = (await DiscordDataService.searchMessages({})) as {
+      messages: Record<string, unknown>[];
+    };
+    expect(project.mock.calls[0][0]).toHaveProperty("contentWithheld", 1);
+    expect(result.messages[0]).toMatchObject({
+      content: "",
+      contentWithheld: true,
+    });
+    expect(result.messages[1]).not.toHaveProperty("contentWithheld");
+  });
+
+  it("flags a withheld message in compact results", async () => {
+    const project = returning(docs);
+    const result = (await DiscordDataService.searchMessages({
+      mode: "compact",
+    })) as {
+      messages: Record<string, unknown>[];
+    };
+    expect(project.mock.calls[0][0]).toHaveProperty("contentWithheld", 1);
+    expect(result.messages[0]).toMatchObject({
+      content: "",
+      contentWithheld: true,
+    });
+    expect(result.messages[1]).not.toHaveProperty("contentWithheld");
+  });
+});

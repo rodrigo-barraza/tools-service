@@ -200,6 +200,15 @@ function buildAvatarUrl(
 }
 
 /**
+ * `contentWithheld: true` for a message archived while Discord withheld
+ * its content from Lupos (no MessageContent intent): its blank content
+ * means hidden, not a message that said nothing.
+ */
+function withheldFlag(messageDoc: Document) {
+  return messageDoc.contentWithheld === true ? { contentWithheld: true } : {};
+}
+
+/**
  * Resolve a media URL using the mediaArchive map.
  * Prefers the permanent MinIO URL when the original URL was archived.
  * Falls back to the original URL otherwise.
@@ -367,6 +376,7 @@ const DiscordDataService = {
         _id: 0,
         id: 1,
         content: 1,
+        contentWithheld: 1,
         "author.id": 1,
         "author.username": 1,
         "author.globalName": 1,
@@ -397,6 +407,7 @@ const DiscordDataService = {
         // Truncate content to 120 chars to save tokens
         content:
           messageDoc.content?.length > 120 ? messageDoc.content.slice(0, 120) + "…" : messageDoc.content,
+        ...withheldFlag(messageDoc),
         author:
           messageDoc.member?.displayName || messageDoc.author?.globalName || messageDoc.author?.username,
         avatarUrl: buildAvatarUrl(messageDoc.author, messageDoc.member, messageDoc.guildId),
@@ -414,6 +425,7 @@ const DiscordDataService = {
         _id: 0,
         id: 1,
         content: 1,
+        contentWithheld: 1,
         cleanContent: 1,
         "author.id": 1,
         "author.username": 1,
@@ -573,6 +585,7 @@ const DiscordDataService = {
         id: messageDoc.id,
         content: messageDoc.content,
         cleanContent: messageDoc.cleanContent,
+        ...withheldFlag(messageDoc),
         author: {
           id: messageDoc.author?.id,
           username: messageDoc.author?.username,
