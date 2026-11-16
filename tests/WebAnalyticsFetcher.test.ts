@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/config.ts", () => ({
-  default: { PORTAL_SERVICE_URL: "http://portal.test" },
+  default: {
+    PORTAL_SERVICE_URL: "http://portal.test",
+    PORTAL_SERVICE_API_SECRET: "the-portal-secret",
+  },
 }));
 
 const { getWebAnalytics } =
@@ -84,6 +87,17 @@ afterEach(() => {
 });
 
 describe("getWebAnalytics — first-party", () => {
+  it("calls portal-service with the API secret it requires, on every request", async () => {
+    await getWebAnalytics({ source: "firstParty" });
+    const calls = vi.mocked(fetch).mock.calls as [string, RequestInit][];
+    expect(calls.length).toBeGreaterThan(0);
+    for (const [url, init] of calls) {
+      expect(new Headers(init.headers).get("x-api-secret"), url).toBe(
+        "the-portal-secret",
+      );
+    }
+  });
+
   it("normalises the report summary, with deltas and the live count", async () => {
     const result = await getWebAnalytics({ source: "firstParty" });
     expect(result.properties).toHaveLength(1);

@@ -140,6 +140,7 @@ interface ToolsServiceConfig {
 
   // Portal (Infrastructure Observability)
   PORTAL_SERVICE_URL: string | undefined;
+  PORTAL_SERVICE_API_SECRET: string | undefined;
 
   // Gaming (Steam Web API)
   STEAM_API_KEY: string | undefined;
@@ -290,6 +291,7 @@ const CONFIG: ToolsServiceConfig = {
 
   // ─── Portal (Infrastructure Observability) ──────────────────────
   PORTAL_SERVICE_URL: process.env.PORTAL_SERVICE_URL,
+  PORTAL_SERVICE_API_SECRET: process.env.PORTAL_SERVICE_API_SECRET,
 
   // ─── Gaming (Steam Web API) ─────────────────────────────────
   STEAM_API_KEY: process.env.STEAM_API_KEY,

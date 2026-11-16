@@ -26,7 +26,11 @@
 // when present, else first-party) so a caller has one coherent set
 // of numbers to cite.
 
-import CONFIG from "../../config.ts";
+import {
+  isPortalReachable,
+  portalBaseUrl,
+  portalHeaders,
+} from "../portal/portalAccess.ts";
 import logger from "../../logger.ts";
 import { getErrorMessage } from "@rodrigo-barraza/utilities-library";
 import {
@@ -59,19 +63,12 @@ export const VALID_BREAKDOWNS: AnalyticsBreakdown[] = [
 
 // ─── Portal transport ──────────────────────────────────────────
 
-function resolvePortalBaseUrl(): string {
-  const baseUrl = CONFIG.PORTAL_SERVICE_URL;
-  if (!baseUrl) {
-    throw new Error("PORTAL_SERVICE_URL is not configured");
-  }
-  return baseUrl;
-}
-
 export function isAnalyticsConfigured(): boolean {
-  return Boolean(CONFIG.PORTAL_SERVICE_URL);
+  return isPortalReachable();
 }
 
-// Lazily created so an unconfigured PORTAL_SERVICE_URL throws at call time
+// Lazily created so an unconfigured PORTAL_SERVICE_URL (or its API secret)
+// throws at call time
 // (inside safeGet's catch) rather than at import time, and runtime CONFIG
 // changes are picked up. Both GA and sessions analytics flow through
 // portal-service, so a single client covers both sources.
@@ -79,10 +76,11 @@ let cachedPortalClient: ApiClient | null = null;
 let cachedPortalBaseUrl: string | null = null;
 
 function portalClient(): ApiClient {
-  const baseUrl = resolvePortalBaseUrl();
+  const baseUrl = portalBaseUrl();
   if (!cachedPortalClient || cachedPortalBaseUrl !== baseUrl) {
     cachedPortalClient = createApiClient(baseUrl, {
-      headers: { Accept: "application/json" },
+      // Read at each request: the API secret portal-service requires.
+      headers: portalHeaders,
       timeoutMilliseconds: REQUEST_TIMEOUT_MS,
       fetchImplementation: (input, init) => fetch(input, init),
     });
@@ -574,7 +572,7 @@ export async function getWebAnalytics(
   const notes: string[] = [];
   if (!isAnalyticsConfigured()) {
     notes.push(
-      "PORTAL_SERVICE_URL is not configured; no analytics sources are reachable.",
+      "PORTAL_SERVICE_URL or PORTAL_SERVICE_API_SECRET is not configured; no analytics sources are reachable.",
     );
   }
   if (options.property && properties.length === 0) {

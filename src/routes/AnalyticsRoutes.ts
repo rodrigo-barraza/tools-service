@@ -69,7 +69,7 @@ export function getAnalyticsHealth() {
   return {
     portalService: isAnalyticsConfigured()
       ? "configured"
-      : "not configured (PORTAL_SERVICE_URL missing)",
+      : "not configured (PORTAL_SERVICE_URL or PORTAL_SERVICE_API_SECRET missing)",
   };
 }
 

@@ -10,18 +10,22 @@ import {
 
 describe("PortalFetcher & SSE Log Parser", () => {
   const originalPortalUrl = CONFIG.PORTAL_SERVICE_URL;
+  const originalPortalSecret = CONFIG.PORTAL_SERVICE_API_SECRET;
 
   beforeAll(() => {
     CONFIG.PORTAL_SERVICE_URL = "http://192.168.86.2:4001";
+    CONFIG.PORTAL_SERVICE_API_SECRET = "the-portal-secret";
   });
 
   afterAll(() => {
     CONFIG.PORTAL_SERVICE_URL = originalPortalUrl;
+    CONFIG.PORTAL_SERVICE_API_SECRET = originalPortalSecret;
   });
 
   describe("Configuration checks", () => {
-    it("isPortalConfigured returns true when PORTAL_SERVICE_URL is set", () => {
+    it("isPortalConfigured returns true when PORTAL_SERVICE_URL and its API secret are set", () => {
       CONFIG.PORTAL_SERVICE_URL = "http://192.168.86.2:4001";
+      CONFIG.PORTAL_SERVICE_API_SECRET = "the-portal-secret";
       expect(isPortalConfigured()).toBe(true);
     });
 
@@ -29,11 +33,23 @@ describe("PortalFetcher & SSE Log Parser", () => {
       CONFIG.PORTAL_SERVICE_URL = "";
       expect(isPortalConfigured()).toBe(false);
     });
+
+    it("isPortalConfigured returns false without the API secret portal-service requires, and a call says which", async () => {
+      CONFIG.PORTAL_SERVICE_URL = "http://192.168.86.2:4001";
+      CONFIG.PORTAL_SERVICE_API_SECRET = "";
+      try {
+        expect(isPortalConfigured()).toBe(false);
+        await expect(fetchServiceStatuses(false)).rejects.toThrow("PORTAL_SERVICE_API_SECRET is not configured");
+      } finally {
+        CONFIG.PORTAL_SERVICE_API_SECRET = "the-portal-secret";
+      }
+    });
   });
 
   describe("API Proxy Endpoints", () => {
     beforeAll(() => {
       CONFIG.PORTAL_SERVICE_URL = "http://192.168.86.2:4001";
+      CONFIG.PORTAL_SERVICE_API_SECRET = "the-portal-secret";
     });
 
     it("fetchServiceStatuses hits /services", async () => {
@@ -46,6 +62,9 @@ describe("PortalFetcher & SSE Log Parser", () => {
       const result = await fetchServiceStatuses(true);
       expect(fetchSpy).toHaveBeenCalledWith("http://192.168.86.2:4001/services?refresh=true", expect.any(Object));
       expect(result).toEqual(mockResponse);
+      // Every call carries the API secret portal-service requires.
+      const sent = new Headers((fetchSpy.mock.calls[0][1] as RequestInit).headers);
+      expect(sent.get("x-api-secret")).toBe("the-portal-secret");
       fetchSpy.mockRestore();
     });
 
@@ -123,6 +142,10 @@ describe("PortalFetcher & SSE Log Parser", () => {
       const result = await fetchContainerLogs("prism-service", { tail: 10 });
 
       expect(fetchSpy).toHaveBeenCalled();
+      // The stream's own Accept is added to the client's headers, the secret kept.
+      const sent = new Headers((fetchSpy.mock.calls[0][1] as RequestInit).headers);
+      expect(sent.get("x-api-secret")).toBe("the-portal-secret");
+      expect(sent.get("accept")).toBe("text/event-stream");
       expect(result.container).toBe("prism-service");
       expect(result.lines).toEqual([
         { line: "2026-06-22T20:10:00.123Z Actual log line 1", stream: "stdout" },

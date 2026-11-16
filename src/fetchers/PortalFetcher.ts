@@ -4,33 +4,27 @@
 // stats, metrics history, system info, and log snapshots.
 
 import { createApiClient, type ApiClient } from "@rodrigo-barraza/utilities-library/http";
-import CONFIG from "../config.ts";
 import logger from "../logger.ts";
+import { isPortalReachable, portalBaseUrl, portalHeaders } from "./portal/portalAccess.ts";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const LOG_SNAPSHOT_TIMEOUT_MS = 10_000;
 const LOG_MAX_TAIL = 2000;
 const LOG_DEFAULT_TAIL = 200;
 
-function resolvePortalBaseUrl(): string {
-  const baseUrl = CONFIG.PORTAL_SERVICE_URL;
-  if (!baseUrl) {
-    throw new Error("PORTAL_SERVICE_URL is not configured");
-  }
-  return baseUrl;
-}
-
-// Lazily created so an unconfigured PORTAL_SERVICE_URL throws at call time
+// Lazily created so an unconfigured PORTAL_SERVICE_URL (or its API secret)
+// throws at call time
 // (not import time) and runtime CONFIG changes are picked up. The fetch
 // wrapper defers to the current global fetch (honors test spies).
 let cachedPortalClient: ApiClient | null = null;
 let cachedPortalBaseUrl: string | null = null;
 
 function portalClient(): ApiClient {
-  const baseUrl = resolvePortalBaseUrl();
+  const baseUrl = portalBaseUrl();
   if (!cachedPortalClient || cachedPortalBaseUrl !== baseUrl) {
     cachedPortalClient = createApiClient(baseUrl, {
-      headers: { Accept: "application/json" },
+      // Read at each request: the API secret portal-service requires.
+      headers: portalHeaders,
       timeoutMilliseconds: REQUEST_TIMEOUT_MS,
       fetchImplementation: (input, init) => fetch(input, init),
     });
@@ -302,5 +296,5 @@ function extractTimestamp(logLine: string): string {
 }
 
 export function isPortalConfigured(): boolean {
-  return Boolean(CONFIG.PORTAL_SERVICE_URL);
+  return isPortalReachable();
 }
