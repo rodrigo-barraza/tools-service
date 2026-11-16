@@ -238,7 +238,7 @@ router.get(
 
 export function getInfrastructureHealth() {
   return {
-    portalService: isPortalConfigured() ? "configured" : "not configured (PORTAL_SERVICE_URL missing)",
+    portalService: isPortalConfigured() ? "configured" : "not configured (PORTAL_SERVICE_URL or PORTAL_SERVICE_API_SECRET missing)",
   };
 }
 

@@ -1040,12 +1040,12 @@ const TOOL_REQUIRED_KEYS = {
   get_flight_status: ["AVIATIONSTACK_API_KEY"],
 
   // Infrastructure Observability (requires Portal Service)
-  get_infrastructure_status: ["PORTAL_SERVICE_URL"],
-  get_container_diagnostics: ["PORTAL_SERVICE_URL"],
-  get_container_logs: ["PORTAL_SERVICE_URL"],
+  get_infrastructure_status: ["PORTAL_SERVICE_URL", "PORTAL_SERVICE_API_SECRET"],
+  get_container_diagnostics: ["PORTAL_SERVICE_URL", "PORTAL_SERVICE_API_SECRET"],
+  get_container_logs: ["PORTAL_SERVICE_URL", "PORTAL_SERVICE_API_SECRET"],
 
   // Web Analytics (GA + sessions-service, both proxied by Portal)
-  get_web_analytics: ["PORTAL_SERVICE_URL"],
+  get_web_analytics: ["PORTAL_SERVICE_URL", "PORTAL_SERVICE_API_SECRET"],
 };
 
 // ────────────────────────────────────────────────────────────
