@@ -311,6 +311,7 @@ export const TOOL_CAPABILITIES: Record<string, readonly ToolCapabilityTag[]> = {
   get_discord_voice_channel_members: ["network"],
   get_discord_user_profile: ["network"],
   get_discord_channel_activity_stats: ["network"],
+  catch_up_discord_channel: ["network"],
   get_discord_gold_balance: ["network"],
   give_discord_gold: ["network", "external_side_effect"],
   mug_discord_gold: ["network", "external_side_effect"],

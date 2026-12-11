@@ -677,6 +677,33 @@ router.get(
   }, "Get discord user profile"),
 );
 
+// ─── GET /guild/channel-recap ───────────────────────────────────
+// "What did I miss?" — only inside a Discord conversation, only a
+// channel the requester can see (the conversation's by default).
+router.get(
+  "/guild/channel-recap",
+  discordHandler(async (req, scope) => {
+    const conversation = requireDiscordConversation(scope);
+    const { guildId, channelId } = await scopeGuildAndChannel(
+      scope,
+      conversation.guildId,
+      req.query.channelId,
+      { defaultToConversationChannel: true },
+    );
+    return forwardToLuposBot(
+      "/guild/channel-recap",
+      {
+        guildId,
+        channelId,
+        hours: req.query.hours,
+        sinceMyLastMessage: req.query.sinceMyLastMessage,
+        scopeGuildId: conversation.guildId,
+      },
+      { scope },
+    );
+  }, "Catch up on a discord channel"),
+);
+
 // ─── GET /guild/channel-stats ───────────────────────────────────
 // Discord-scoped: only the channels the requester can see are reported.
 router.get(

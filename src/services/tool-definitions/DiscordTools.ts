@@ -531,6 +531,35 @@ export function getDiscordTools(
     },
   },
   {
+    // "What did I miss?" — read live from Discord, only a channel the
+    // requester can see; defaults to the conversation's channel.
+    name: "catch_up_discord_channel",
+    dataSource: onDemand("Discord Live API"),
+    description: translate("catch_up_discord_channel.description"),
+    endpoint: {
+      path: "/discord/guild/channel-recap",
+      queryParams: ["channelId", "hours", "sinceMyLastMessage"],
+    },
+    parameters: {
+      type: "object",
+      properties: {
+        channelId: {
+          type: "string",
+          description: translate("catch_up_discord_channel.params.channelId"),
+        },
+        hours: {
+          type: "number",
+          description: translate("catch_up_discord_channel.params.hours"),
+        },
+        sinceMyLastMessage: {
+          type: "boolean",
+          description: translate("catch_up_discord_channel.params.sinceMyLastMessage"),
+        },
+      },
+      required: [],
+    },
+  },
+  {
     name: "get_discord_gold_balance",
     dataSource: onDemand("Lupos MongoDB"),
     description: translate("get_discord_gold_balance.description"),
